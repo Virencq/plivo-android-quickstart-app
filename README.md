@@ -194,10 +194,10 @@ Please refer to this [guide](https://www.plivo.com/docs/sdk/client/android/refer
 - Endpoint credentials (username and password) are configured via a native Account Settings UI (`AccountSettingsActivity`) and stored securely using Android KeyStore-backed AES-GCM encryption (`SecurityUtils` and `PrefManager`). No hardcoded credentials remain in source code.
 
 ### Outgoing Call Status
-- **Status: Unresolved Outgoing Call Disconnection / Rejection Issue**.
+- **Status: Successful & Verified**.
 - Outgoing calls trigger the SIP `INVITE` flow via `endpoint.createOutgoingCall()` and `outgoing.call(destination)`.
-- Detailed timestamped diagnostic logging (`PLIVO_CALL`) has been added across all call initiation stages and SDK callbacks (`onOutgoingCall`, `onOutgoingCallRinging`, `onOutgoingCallAnswered`, `onOutgoingCallRejected`, `onOutgoingCallHangup`, `onOutgoingCallInvalid`).
-- Calls are currently receiving `onOutgoingCallRejected` from Plivo's servers. Outbound calls are not yet completing successfully. Ensure the Endpoint is assigned to an active Plivo XML Application (e.g. Direct Dial) in the Plivo Console and destination numbers match trial sandbox requirements.
+- Verified working with Plivo Flow Call Forwarding routing (`{{Start.call.to}}` / `{{call.to}}`).
+- Detailed timestamped diagnostic logging (`PLIVO_CALL`) is included across all call stages and callbacks.
 
 License
 
