@@ -15,4 +15,9 @@
     <string name="launch">Launch</string>
     <string name="dtmf_received">DTMF rx %s</string>
     <string name="call_hint">sip uri or phone number</string>
+    <string name="account_settings">Account Settings</string>
+    <string name="endpoint_username">Endpoint Username</string>
+    <string name="endpoint_password">Endpoint Password</string>
+    <string name="save_and_connect">Save &amp; Connect</string>
+    <string name="disconnect">Disconnect</string>
 </resources>

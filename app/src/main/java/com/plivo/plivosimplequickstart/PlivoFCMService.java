@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
 
 import androidx.core.app.NotificationCompat;
@@ -24,8 +25,10 @@ public class PlivoFCMService extends FirebaseMessagingService {
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
         if (remoteMessage.getData() != null) {
+            String username = PrefManager.getUsername(this);
+            String password = PrefManager.getDecryptedPassword(this);
             String deviceToken = Utils.getDeviceToken();
-            if (((App) getApplication()).backend().loginForIncoming(deviceToken)) {
+            if (((App) getApplication()).backend().loginForIncoming(username, password, deviceToken)) {
                 ((App) getApplication()).backend().relayIncomingPushData(new HashMap<>(remoteMessage.getData()));
             }
             startActivity(new Intent(this, MainActivity.class)
@@ -38,24 +41,28 @@ public class PlivoFCMService extends FirebaseMessagingService {
         }
     }
 
-
     public void notificationDialog() {
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         String NOTIFICATION_CHANNEL_ID = Constants.NOTIFICATION_CHANNEL;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             @SuppressLint("WrongConstant") NotificationChannel notificationChannel = new NotificationChannel(NOTIFICATION_CHANNEL_ID, "My Notifications", NotificationManager.IMPORTANCE_MAX);
-            // Configure the notification channel.
             notificationChannel.setDescription(Constants.NOTIFICATION_DESCRIPTION);
             notificationChannel.enableLights(true);
             notificationChannel.setLightColor(Color.RED);
             notificationChannel.setVibrationPattern(new long[] { 0, 100, 500, 100, 500, 100, 500, 100, 500, 100, 500});
             notificationChannel.enableVibration(true);
-            notificationManager.createNotificationChannel(notificationChannel);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(notificationChannel);
+            }
         }
 
         Intent launchIntent = new Intent(this, MainActivity.class);
         launchIntent.setAction(Constants.LAUNCH_ACTION);
-        PendingIntent LaunchIntent = PendingIntent.getActivity(this, 0, launchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_ONE_SHOT);
+        int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_ONE_SHOT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent LaunchIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingIntentFlags);
 
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID);
         notificationBuilder.setAutoCancel(true)
@@ -69,9 +76,17 @@ public class PlivoFCMService extends FirebaseMessagingService {
                 .setOngoing(true)
                 .setVibrate(new long[] { 0, 100, 500, 100, 500, 100, 500, 100, 500, 100, 500})
                 .setContentInfo(Constants.NOTIFICATION_DESCRIPTION);
-        notificationManager.notify(0, notificationBuilder.build());
+        if (notificationManager != null) {
+            notificationManager.notify(0, notificationBuilder.build());
+        }
 
         vibrator = (Vibrator) this.getSystemService(Context.VIBRATOR_SERVICE);
-        vibrator.vibrate(new long[] { 1000, 1000, 1000, 1000, 1000},3);
+        if (vibrator != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(new long[] { 1000, 1000, 1000, 1000, 1000 }, 3));
+            } else {
+                vibrator.vibrate(new long[] { 1000, 1000, 1000, 1000, 1000 }, 3);
+            }
+        }
     }
 }
