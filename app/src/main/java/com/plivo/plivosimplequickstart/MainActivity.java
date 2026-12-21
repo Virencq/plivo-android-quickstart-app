@@ -13,8 +13,6 @@ import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.TextUtils;
@@ -242,7 +240,14 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         TextView callerState;
         switch (state) {
             case IDLE:
-                // Handled in onClickBtnMakeCall
+                EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
+                String phoneNum = phoneNumberText != null ? phoneNumberText.getText().toString().trim() : "";
+                setContentView(R.layout.call);
+                TextView callerName = (TextView) findViewById(R.id.caller_name);
+                callerState = (TextView) findViewById(R.id.caller_state);
+                if (callerName != null) callerName.setText(phoneNum);
+                if (callerState != null) callerState.setText("Calling...");
+                makeCall(phoneNum);
                 break;
             case PROGRESS:
             case RINGING:
@@ -405,70 +410,41 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         tick = 0;
     }
 
-    public void onClickBtnMakeCall(View view) {
-        final String ts0 = getTimestamp();
-        Log.d(LOG_TAG, "[" + ts0 + "] onClickBtnMakeCall invoked");
-        EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
-        if (phoneNumberText == null) {
-            Log.e(LOG_TAG, "[" + getTimestamp() + "] ERROR: call_text view not found");
-            return;
+    private void makeCall(String phoneNum) {
+        Log.d(LOG_TAG, "[" + getTimestamp() + "] makeCall: Creating outgoing call object...");
+        Outgoing outgoing = ((App) getApplication()).backend().getOutgoing();
+        if (outgoing != null) {
+            callData = outgoing;
+            Log.d(LOG_TAG, "[" + getTimestamp() + "] Invoking outgoing.call('" + phoneNum + "')...");
+            boolean result = outgoing.call(phoneNum);
+            Log.d(LOG_TAG, "[" + getTimestamp() + "] outgoing.call returned: " + result + " | CallId: " + outgoing.getCallId());
+            if (!result) {
+                Toast.makeText(this, "Failed to initiate call with destination: " + phoneNum, Toast.LENGTH_LONG).show();
+            }
+        } else {
+            Log.e(LOG_TAG, "[" + getTimestamp() + "] makeCall error: getOutgoing() returned null");
+            Toast.makeText(this, "Endpoint Error: Unable to create outgoing call object", Toast.LENGTH_LONG).show();
         }
+    }
 
-        final String rawNumber = phoneNumberText.getText().toString().trim();
-        Log.d(LOG_TAG, "[" + getTimestamp() + "] Read rawNumber from call_text: '" + rawNumber + "'");
-
-        if (TextUtils.isEmpty(rawNumber)) {
-            Log.w(LOG_TAG, "[" + getTimestamp() + "] Phone number / SIP URI input is empty");
+    public void onClickBtnMakeCall(View view) {
+        Log.d(LOG_TAG, "[" + getTimestamp() + "] onClickBtnMakeCall invoked");
+        EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
+        if (phoneNumberText == null) return;
+        String phoneNumber = phoneNumberText.getText().toString().trim();
+        if (TextUtils.isEmpty(phoneNumber)) {
             Toast.makeText(this, Constants.OUTGOING_CALL_DIAL_HINT, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        final PlivoBackEnd backend = ((App) getApplication()).backend();
-        boolean isRegistered = false;
-        try {
-            isRegistered = backend.isRegistered();
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] backend.isRegistered() returned: " + isRegistered);
-        } catch (Throwable t) {
-            Log.e(LOG_TAG, "[" + getTimestamp() + "] EXCEPTION checking backend.isRegistered()", t);
-        }
-
-        if (!isRegistered) {
+        PlivoBackEnd backend = ((App) getApplication()).backend();
+        if (!backend.isRegistered()) {
             Log.e(LOG_TAG, "[" + getTimestamp() + "] Cannot make call: Plivo Endpoint is NOT registered");
             Toast.makeText(this, "Endpoint is not registered with Plivo. Please check settings.", Toast.LENGTH_LONG).show();
             return;
         }
 
-        Log.d(LOG_TAG, "[" + getTimestamp() + "] Switching content view to R.layout.call...");
-        setContentView(R.layout.call);
-
-        TextView callerName = (TextView) findViewById(R.id.caller_name);
-        TextView callerState = (TextView) findViewById(R.id.caller_state);
-        if (callerName != null) callerName.setText(rawNumber);
-        if (callerState != null) callerState.setText("Calling...");
-
-        new Handler(Looper.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                String tsPost = getTimestamp();
-                Log.d(LOG_TAG, "[" + tsPost + "] Executing backend.initiateOutgoingCall on main thread queue...");
-                boolean initiated = false;
-                try {
-                    initiated = backend.initiateOutgoingCall(rawNumber);
-                } catch (Throwable t) {
-                    Log.e(LOG_TAG, "[" + getTimestamp() + "] EXCEPTION in backend.initiateOutgoingCall", t);
-                }
-
-                if (initiated) {
-                    callData = backend.getCurrentOutgoing();
-                    Log.d(LOG_TAG, "[" + getTimestamp() + "] Outgoing call initiated successfully. Active Outgoing object: " + callData);
-                } else {
-                    Log.e(LOG_TAG, "[" + getTimestamp() + "] Failed to initiate outgoing call. Resetting UI to main screen.");
-                    Toast.makeText(MainActivity.this, "Failed to initiate call. Check registration / destination format.", Toast.LENGTH_LONG).show();
-                    setContentView(R.layout.activity_main);
-                    updateUI(STATE.IDLE, null);
-                }
-            }
-        });
+        showOutCallUI(STATE.IDLE, null);
     }
 
     public void onClickBtnEndCall(View view) {
