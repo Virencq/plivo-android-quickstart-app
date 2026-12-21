@@ -1,7 +1,10 @@
 package com.plivo.plivosimplequickstart;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
+import com.google.firebase.iid.FirebaseInstanceId;
 import com.plivo.endpoint.Endpoint;
 import com.plivo.endpoint.EventListener;
 import com.plivo.endpoint.Incoming;
@@ -19,7 +22,10 @@ public class PlivoBackEnd implements EventListener {
     public enum STATE { IDLE, PROGRESS, RINGING, ANSWERED, HANGUP, REJECTED, INVALID }
 
     private Endpoint endpoint;
-    private BackendListener listener;
+    private volatile BackendListener listener;
+    private volatile boolean connecting;
+    private int connectGeneration;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private static String getTimestamp() {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
@@ -39,18 +45,52 @@ public class PlivoBackEnd implements EventListener {
         this.listener = listener;
     }
 
-    public void login(String username, String password, String newToken) {
-        if (endpoint != null && !TextUtils.isEmpty(username) && !TextUtils.isEmpty(password)) {
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] Logging in as endpoint username: " + username);
-            if (!TextUtils.isEmpty(newToken)) {
-                endpoint.login(username, password, newToken);
-            } else {
-                endpoint.login(username, password);
-            }
-            Utils.setDeviceToken(newToken);
-        } else {
-            Log.e(LOG_TAG, "[" + getTimestamp() + "] login failed: endpoint, username or password is missing");
+    /** Push registration is best effort; it must not block an outbound SIP login. */
+    public synchronized void connect(String username, String password) {
+        if (connecting || isRegistered()) return;
+        if (endpoint == null || TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
+            onLoginFailed();
+            return;
         }
+        connecting = true;
+        final int generation = ++connectGeneration;
+        final Runnable fallback = () -> beginLogin(generation, username, password, "");
+        mainHandler.postDelayed(fallback, 2500);
+        try {
+            FirebaseInstanceId.getInstance().getInstanceId().addOnCompleteListener(task -> {
+                mainHandler.removeCallbacks(fallback);
+                String token = task.isSuccessful() && task.getResult() != null
+                        ? task.getResult().getToken() : "";
+                beginLogin(generation, username, password, token);
+            });
+        } catch (RuntimeException ex) {
+            mainHandler.removeCallbacks(fallback);
+            fallback.run();
+        }
+    }
+
+    private synchronized void beginLogin(int generation, String username, String password, String token) {
+        // Only one path wins, and callbacks from a disconnected account are ignored.
+        if (!connecting || generation != connectGeneration) return;
+        ++connectGeneration;
+        boolean accepted;
+        try {
+            if (TextUtils.isEmpty(token)) {
+                Log.i(LOG_TAG, "SIP registration without a push token (outbound enabled on success)");
+                accepted = endpoint.login(username, password);
+            } else {
+                accepted = endpoint.login(username, password, token);
+            }
+            if (accepted) Utils.setDeviceToken(token);
+        } catch (RuntimeException ex) {
+            Log.w(LOG_TAG, "SIP registration could not be started");
+            accepted = false;
+        }
+        if (!accepted && connecting) onLoginFailed();
+    }
+
+    public boolean isConnecting() {
+        return connecting;
     }
 
     public boolean loginForIncoming(String username, String password, String newToken) {
@@ -65,7 +105,9 @@ public class PlivoBackEnd implements EventListener {
         return false;
     }
 
-    public void logout() {
+    public synchronized void logout() {
+        ++connectGeneration;
+        connecting = false;
         if (endpoint != null) {
             Log.d(LOG_TAG, "[" + getTimestamp() + "] endpoint.logout() invoked");
             endpoint.logout();
@@ -113,6 +155,7 @@ public class PlivoBackEnd implements EventListener {
     @Override
     public void onLogin() {
         Log.d(LOG_TAG, "[" + getTimestamp() + "] CALLBACK onLogin: Successful registration with Plivo");
+        connecting = false;
         Utils.setLoggedinStatus(true);
         if (listener != null) listener.onLogin(true);
     }
@@ -120,6 +163,7 @@ public class PlivoBackEnd implements EventListener {
     @Override
     public void onLogout() {
         Log.d(LOG_TAG, "[" + getTimestamp() + "] CALLBACK onLogout: Unregistered from Plivo");
+        connecting = false;
         Utils.setLoggedinStatus(false);
         if (listener != null) listener.onLogout();
     }
@@ -127,6 +171,7 @@ public class PlivoBackEnd implements EventListener {
     @Override
     public void onLoginFailed() {
         Log.e(LOG_TAG, "[" + getTimestamp() + "] CALLBACK onLoginFailed: Registration failed with Plivo");
+        connecting = false;
         Utils.setLoggedinStatus(false);
         if (listener != null) listener.onLogin(false);
     }
@@ -147,6 +192,7 @@ public class PlivoBackEnd implements EventListener {
     @Override
     public void onIncomingCallHangup(Incoming incoming) {
         Log.d(LOG_TAG, "[" + getTimestamp() + "] CALLBACK onIncomingCallHangup");
+        Utils.setIncoming(null);
         if (listener != null) listener.onIncomingCall(incoming, STATE.HANGUP);
     }
 
@@ -158,6 +204,7 @@ public class PlivoBackEnd implements EventListener {
     @Override
     public void onIncomingCallRejected(Incoming incoming) {
         Log.d(LOG_TAG, "[" + getTimestamp() + "] CALLBACK onIncomingCallRejected");
+        Utils.setIncoming(null);
         if (listener != null) listener.onIncomingCall(incoming, STATE.REJECTED);
     }
 

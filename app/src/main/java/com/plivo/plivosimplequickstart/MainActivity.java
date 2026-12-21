@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.AudioManager;
+import android.net.Uri;
+import androidx.appcompat.app.AlertDialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -19,9 +21,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -34,9 +34,6 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.PermissionChecker;
 
-import com.google.android.gms.tasks.OnSuccessListener;
-import com.google.firebase.iid.FirebaseInstanceId;
-import com.google.firebase.iid.InstanceIdResult;
 import com.plivo.endpoint.Incoming;
 import com.plivo.endpoint.Outgoing;
 import com.plivo.plivosimplequickstart.PlivoBackEnd.STATE;
@@ -61,6 +58,13 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     private ActionBar actionBar;
     private boolean isSpeakerOn = false, isHoldOn = false, isMuteOn = false;
     private Object callData;
+    private int previousAudioMode = AudioManager.MODE_NORMAL;
+    private boolean previousSpeaker;
+    private boolean audioInUse;
+    private String lastDestination = "";
+    private String pendingDialNumber;
+    private boolean resumed;
+    private AlertDialog dialConfirmation;
     private Vibrator vibrator;
 
     private static String getTimestamp() {
@@ -71,6 +75,8 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        if (savedInstanceState != null) pendingDialNumber = savedInstanceState.getString("pendingDialNumber");
+        receiveDialIntent(getIntent());
         actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(false);
@@ -91,6 +97,11 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            receiveDialIntent(intent);
+            presentPendingDial();
+            return;
+        }
         String action = intent.getAction();
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Constants.ANSWER_ACTION.equals(action)) {
@@ -139,6 +150,10 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.action_settings) {
+            if (callData != null) {
+                Toast.makeText(this, "End the current call before changing settings.", Toast.LENGTH_SHORT).show();
+                return true;
+            }
             startActivity(new Intent(this, AccountSettingsActivity.class));
             return true;
         }
@@ -146,27 +161,81 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     }
 
     @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (getCurrentFocus() != null) {
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.hideSoftInputFromWindow(getCurrentFocus().getWindowToken(), 0);
-            }
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        if (PermissionChecker.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) return;
         registerBackendListener();
-        if (Utils.getLoggedinStatus()) {
+        if (callData != null) return; // Never discard an active call on foreground resume.
+        if (((App) getApplication()).backend().isRegistered()) {
             updateUI(STATE.IDLE, null);
+            Incoming incoming = Utils.getIncoming();
+            if (incoming != null) updateUI(STATE.RINGING, incoming);
+            presentPendingDial();
         } else if (PrefManager.isAccountConfigured(this)) {
             loginWithToken();
         } else {
             updateUnconfiguredUI();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("pendingDialNumber", pendingDialNumber);
+    }
+
+    /** External links are untrusted; never auto-dial solely because an intent arrived. */
+    private void receiveDialIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        // Consume once; returning to the app must not repeat the same request.
+        setIntent(new Intent(this, MainActivity.class));
+        Uri uri = intent.getData();
+        if (uri == null || !"wacrm-dialer".equals(uri.getScheme())
+                || !"dial".equals(uri.getHost())
+                || !(TextUtils.isEmpty(uri.getPath()) || "/".equals(uri.getPath()))) return;
+        if (callData != null || pendingDialNumber != null
+                || (dialConfirmation != null && dialConfirmation.isShowing())) {
+            Toast.makeText(this, "Finish the current call or dial request first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            if (uri.getQueryParameters("number").size() != 1) throw new IllegalArgumentException();
+            String number = DialDestination.parse(uri.getQueryParameter("number"));
+            if (!number.startsWith("+91")) throw new IllegalArgumentException();
+            pendingDialNumber = number;
+            EditText field = findViewById(R.id.call_text);
+            if (field != null) field.setText(number);
+        } catch (IllegalArgumentException ex) {
+            Toast.makeText(this, "WACRM sent an invalid Indian phone number.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void presentPendingDial() {
+        if (!resumed || pendingDialNumber == null || callData != null || isFinishing()
+                || (dialConfirmation != null && dialConfirmation.isShowing())) return;
+        if (PermissionChecker.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED
+                || !((App) getApplication()).backend().isRegistered()) return;
+        final String number = pendingDialNumber;
+        dialConfirmation = new AlertDialog.Builder(this)
+                .setTitle("Call from WACRM")
+                .setMessage(number)
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> pendingDialNumber = null)
+                .setPositiveButton("Call", (dialog, which) -> {
+                    pendingDialNumber = null;
+                    beginDial(number);
+                })
+                .setOnCancelListener(dialog -> pendingDialNumber = null)
+                .create();
+        dialConfirmation.show();
     }
 
     private void init() {
@@ -188,30 +257,18 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     private void loginWithToken() {
         if (!PrefManager.isAccountConfigured(this)) {
             updateUnconfiguredUI();
-            startActivity(new Intent(this, AccountSettingsActivity.class));
             return;
         }
-
-        final String username = PrefManager.getUsername(this);
-        final String password = PrefManager.getDecryptedPassword(this);
-
-        if (Utils.getLoggedinStatus()) {
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] Already logged in as " + username);
+        PlivoBackEnd backend = ((App) getApplication()).backend();
+        if (backend.isRegistered()) {
             updateUI(STATE.IDLE, null);
-            callData = Utils.getIncoming();
-            if (callData != null) {
-                showInCallUI(STATE.RINGING, Utils.getIncoming());
-            }
+            presentPendingDial();
         } else {
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] Requesting FCM token for login with username: " + username);
-            FirebaseInstanceId.getInstance().getInstanceId().addOnSuccessListener(this, new OnSuccessListener<InstanceIdResult>() {
-                @Override
-                public void onSuccess(InstanceIdResult instanceIdResult) {
-                    String token = instanceIdResult != null ? instanceIdResult.getToken() : "";
-                    Log.d(LOG_TAG, "[" + getTimestamp() + "] FCM token retrieved. Logging in...");
-                    ((App) getApplication()).backend().login(username, password, token);
-                }
-            });
+            View callButton = findViewById(R.id.call_btn);
+            if (callButton != null) callButton.setEnabled(false);
+            TextView status = findViewById(R.id.logged_in_as);
+            if (status != null) status.setText("Registering with Plivo...");
+            backend.connect(PrefManager.getUsername(this), PrefManager.getDecryptedPassword(this));
         }
     }
 
@@ -239,17 +296,10 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         Log.d(LOG_TAG, "[" + getTimestamp() + "] showOutCallUI: state=" + state.name() + ", outgoing=" + outgoing);
         TextView callerState;
         switch (state) {
-            case IDLE:
-                EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
-                String phoneNum = phoneNumberText != null ? phoneNumberText.getText().toString().trim() : "";
-                setContentView(R.layout.call);
-                TextView callerName = (TextView) findViewById(R.id.caller_name);
-                callerState = (TextView) findViewById(R.id.caller_state);
-                if (callerName != null) callerName.setText(phoneNum);
-                if (callerState != null) callerState.setText("Calling...");
-                makeCall(phoneNum);
-                break;
             case PROGRESS:
+                callerState = findViewById(R.id.caller_state);
+                if (callerState != null) callerState.setText("Connecting...");
+                break;
             case RINGING:
                 callerState = (TextView) findViewById(R.id.caller_state);
                 if (callerState != null) callerState.setText(Constants.RINGING_LABEL);
@@ -259,24 +309,18 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 startTimer();
                 break;
             case REJECTED:
-                cancelTimer();
                 Log.w(LOG_TAG, "[" + getTimestamp() + "] Call REJECTED by recipient or server");
-                Toast.makeText(this, "Call Rejected: Ensure Endpoint is assigned to an App in Plivo Console", Toast.LENGTH_LONG).show();
-                setContentView(R.layout.activity_main);
-                updateUI(STATE.IDLE, null);
+                Toast.makeText(this, "Call rejected. Check Plivo call logs, endpoint application and authorized caller ID.", Toast.LENGTH_LONG).show();
+                resetCallUI();
                 break;
             case INVALID:
-                cancelTimer();
                 Log.e(LOG_TAG, "[" + getTimestamp() + "] Call INVALID - destination or SDK error");
-                Toast.makeText(this, "Call Failed: Invalid Number or Destination", Toast.LENGTH_LONG).show();
-                setContentView(R.layout.activity_main);
-                updateUI(STATE.IDLE, null);
+                Toast.makeText(this, "Call failed. Check SIP routing and destination in Plivo call logs.", Toast.LENGTH_LONG).show();
+                resetCallUI();
                 break;
             case HANGUP:
-                cancelTimer();
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] Call HANGUP / Ended");
-                setContentView(R.layout.activity_main);
-                updateUI(STATE.IDLE, null);
+                resetCallUI();
                 break;
         }
     }
@@ -292,11 +336,10 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
 
         switch (state) {
             case ANSWERED:
-                EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
-                String phoneNum = phoneNumberText != null ? phoneNumberText.getText().toString() : "";
+                prepareCallAudio();
                 setContentView(R.layout.call);
                 TextView callerName = (TextView) findViewById(R.id.caller_name);
-                if (callerName != null) callerName.setText(phoneNum);
+                if (callerName != null) callerName.setText(title);
                 startTimer();
                 break;
 
@@ -304,12 +347,10 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 notificationDialog(title, incoming);
                 break;
             case HANGUP:
-                cancelTimer();
-                setContentView(R.layout.activity_main);
-                updateUI(STATE.IDLE, null);
-                break;
             case REJECTED:
+            case INVALID:
                 removeNotification(Constants.NOTIFICATION_ID);
+                resetCallUI();
                 break;
         }
     }
@@ -406,60 +447,105 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     }
 
     private void cancelTimer() {
-        if (callTimer != null) callTimer.cancel();
+        if (callTimer != null) {
+            callTimer.cancel();
+            callTimer = null;
+        }
         tick = 0;
     }
 
-    private void makeCall(String phoneNum) {
-        Log.d(LOG_TAG, "[" + getTimestamp() + "] makeCall: Creating outgoing call object...");
-        Outgoing outgoing = ((App) getApplication()).backend().getOutgoing();
-        if (outgoing != null) {
-            callData = outgoing;
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] Invoking outgoing.call('" + phoneNum + "')...");
-            boolean result = outgoing.call(phoneNum);
-            Log.d(LOG_TAG, "[" + getTimestamp() + "] outgoing.call returned: " + result + " | CallId: " + outgoing.getCallId());
-            if (!result) {
-                Toast.makeText(this, "Failed to initiate call with destination: " + phoneNum, Toast.LENGTH_LONG).show();
-            }
-        } else {
-            Log.e(LOG_TAG, "[" + getTimestamp() + "] makeCall error: getOutgoing() returned null");
-            Toast.makeText(this, "Endpoint Error: Unable to create outgoing call object", Toast.LENGTH_LONG).show();
+    private void prepareCallAudio() {
+        AudioManager manager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (manager == null || audioInUse) return;
+        previousAudioMode = manager.getMode();
+        previousSpeaker = manager.isSpeakerphoneOn();
+        audioInUse = true;
+        manager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        manager.setSpeakerphoneOn(false);
+        isSpeakerOn = false;
+    }
+
+    private void resetCallUI() {
+        cancelTimer();
+        callData = null;
+        isHoldOn = isMuteOn = isSpeakerOn = false;
+        AudioManager manager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (manager != null && audioInUse) {
+            manager.setSpeakerphoneOn(previousSpeaker);
+            manager.setMode(previousAudioMode);
         }
+        audioInUse = false;
+        setContentView(R.layout.activity_main);
+        EditText number = findViewById(R.id.call_text);
+        if (number != null) number.setText(lastDestination);
+        if (((App) getApplication()).backend().isRegistered()) {
+            updateUI(STATE.IDLE, null);
+        } else {
+            updateUnconfiguredUI();
+        }
+    }
+
+    private void makeCall(String destination) {
+        try {
+            Outgoing outgoing = ((App) getApplication()).backend().getOutgoing();
+            if (outgoing == null) {
+                throw new IllegalStateException("No outgoing call object");
+            }
+            callData = outgoing;
+            // In direct-dial mode the attached application receives the dialed number in To.
+            // An explicit app.plivo.com URI instead tests an already-published application.
+            boolean result = outgoing.call(destination);
+            Log.d(LOG_TAG, "Dial request accepted locally=" + result + "; CallId=" + outgoing.getCallId());
+            if (result) return; // Ringing/answered/rejected are asynchronous SDK callbacks.
+        } catch (RuntimeException ex) {
+            Log.w(LOG_TAG, "Could not initiate SIP call", ex);
+        }
+        Toast.makeText(this, "SIP call could not start. Check endpoint registration and routing.", Toast.LENGTH_LONG).show();
+        resetCallUI();
     }
 
     public void onClickBtnMakeCall(View view) {
-        Log.d(LOG_TAG, "[" + getTimestamp() + "] onClickBtnMakeCall invoked");
-        EditText phoneNumberText = (EditText) findViewById(R.id.call_text);
-        if (phoneNumberText == null) return;
-        String phoneNumber = phoneNumberText.getText().toString().trim();
-        if (TextUtils.isEmpty(phoneNumber)) {
-            Toast.makeText(this, Constants.OUTGOING_CALL_DIAL_HINT, Toast.LENGTH_SHORT).show();
+        if (callData != null) return;
+        EditText phone = findViewById(R.id.call_text);
+        if (phone == null) return;
+        final String destination;
+        try {
+            destination = DialDestination.parse(phone.getText().toString());
+        } catch (IllegalArgumentException ex) {
+            phone.setError(ex.getMessage());
             return;
         }
+        pendingDialNumber = null;
+        beginDial(destination);
+    }
 
-        PlivoBackEnd backend = ((App) getApplication()).backend();
-        if (!backend.isRegistered()) {
-            Log.e(LOG_TAG, "[" + getTimestamp() + "] Cannot make call: Plivo Endpoint is NOT registered");
-            Toast.makeText(this, "Endpoint is not registered with Plivo. Please check settings.", Toast.LENGTH_LONG).show();
+    private void beginDial(String destination) {
+        if (callData != null) return;
+        if (PermissionChecker.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Allow microphone access before calling.", Toast.LENGTH_LONG).show();
             return;
         }
-
-        showOutCallUI(STATE.IDLE, null);
+        if (!((App) getApplication()).backend().isRegistered()) {
+            Toast.makeText(this, "Endpoint is not registered with Plivo. Check Account Settings.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        lastDestination = destination;
+        prepareCallAudio();
+        setContentView(R.layout.call);
+        ((TextView) findViewById(R.id.caller_name)).setText(destination);
+        ((TextView) findViewById(R.id.caller_state)).setText("Connecting...");
+        makeCall(destination);
     }
 
     public void onClickBtnEndCall(View view) {
-        Log.d(LOG_TAG, "[" + getTimestamp() + "] onClickBtnEndCall invoked");
-        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        cancelTimer();
-        endCall();
-        isSpeakerOn = false;
-        isHoldOn = false;
-        isMuteOn = false;
-        if (audioManager != null) {
-            audioManager.setSpeakerphoneOn(isSpeakerOn);
+        try {
+            endCall();
+            resetCallUI();
+        } catch (RuntimeException ex) {
+            Log.w(LOG_TAG, "SDK hangup failed", ex);
+            Toast.makeText(this, "Hangup failed. Retry or verify the call in Plivo.", Toast.LENGTH_LONG).show();
         }
-        setContentView(R.layout.activity_main);
-        updateUI(STATE.IDLE, null);
     }
 
     public void endCall() {
@@ -499,13 +585,11 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         if (isSpeakerOn) {
             isSpeakerOn = false;
             btn.setImageResource(R.drawable.speaker);
-            audioManager.setMode(AudioManager.MODE_IN_CALL);
-            audioManager.setMode(AudioManager.MODE_NORMAL);
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
         } else {
             isSpeakerOn = true;
             btn.setImageResource(R.drawable.speaker_selected);
-            audioManager.setMode(AudioManager.MODE_NORMAL);
-            audioManager.setMode(AudioManager.MODE_IN_CALL);
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
         }
         audioManager.setSpeakerphoneOn(isSpeakerOn);
         Log.d(LOG_TAG, "[" + getTimestamp() + "] Speaker toggled: " + isSpeakerOn);
@@ -629,7 +713,8 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
             public void run() {
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] onLogin callback in MainActivity: success=" + success);
                 if (success) {
-                    updateUI(STATE.IDLE, null);
+                    if (callData == null) updateUI(STATE.IDLE, null);
+                    presentPendingDial();
                 } else {
                     if (findViewById(R.id.call_btn) != null) {
                         findViewById(R.id.call_btn).setEnabled(false);
@@ -662,6 +747,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                if (callData instanceof Outgoing || data == null) return;
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] onIncomingCall in MainActivity: state=" + callState);
                 updateUI(callState, data);
             }
@@ -673,6 +759,14 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                // Ignore late callbacks after we have explicitly ended/reset a call.
+                if (!(callData instanceof Outgoing) || data == null) return;
+                Object activeCallId = ((Outgoing) callData).getCallId();
+                Object callbackCallId = data.getCallId();
+                String activeId = activeCallId != null ? activeCallId.toString() : "";
+                String eventId = callbackCallId != null ? callbackCallId.toString() : "";
+                if (!TextUtils.isEmpty(activeId) && !TextUtils.isEmpty(eventId)
+                        && !activeId.equals(eventId)) return;
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] onOutgoingCall in MainActivity: state=" + callState);
                 updateUI(callState, data);
             }

@@ -16,9 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.gms.tasks.OnSuccessListener;
-import com.google.firebase.iid.FirebaseInstanceId;
-import com.google.firebase.iid.InstanceIdResult;
 import com.plivo.endpoint.Incoming;
 import com.plivo.endpoint.Outgoing;
 
@@ -108,7 +105,9 @@ public class AccountSettingsActivity extends AppCompatActivity implements PlivoB
     }
 
     private void updateStatusUI() {
-        boolean loggedIn = Utils.getLoggedinStatus();
+        PlivoBackEnd backend = ((App) getApplication()).backend();
+        boolean loggedIn = backend.isRegistered();
+        btnSaveConnect.setEnabled(!backend.isConnecting());
         if (loggedIn) {
             statusIndicatorDot.setBackgroundColor(Color.parseColor("#10B981")); // Green
             statusTitleText.setText("Status: Registered");
@@ -121,35 +120,52 @@ public class AccountSettingsActivity extends AppCompatActivity implements PlivoB
     }
 
     private void saveAndConnect() {
-        String username = editUsername.getText().toString().trim();
-        String password = editPassword.getText().toString().trim();
+        final String username;
+        try {
+            username = DialDestination.endpointUsername(editUsername.getText().toString());
+        } catch (IllegalArgumentException ex) {
+            editUsername.setError(ex.getMessage());
+            return;
+        }
+        String password = editPassword.getText().toString();
 
         if (TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Username and password are required", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Save credentials securely
+        PlivoBackEnd backend = ((App) getApplication()).backend();
+        if (backend.isConnecting()) return;
+        if (backend.isRegistered()) {
+            if (username.equals(PrefManager.getUsername(this))
+                    && password.equals(PrefManager.getDecryptedPassword(this))) {
+                updateStatusUI();
+            } else {
+                Toast.makeText(this, "Disconnect the current endpoint before changing accounts.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        // Save credentials securely.
         PrefManager.saveAccount(this, username, password, PrefManager.DEFAULT_DOMAIN, "");
+        if (!PrefManager.isAccountConfigured(this)) {
+            Toast.makeText(this, "Could not securely save credentials.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         // Show connecting status
         statusIndicatorDot.setBackgroundColor(Color.parseColor("#F59E0B")); // Yellow/Amber
         statusTitleText.setText("Status: Connecting...");
         statusDetailText.setText("Authenticating with Plivo...");
 
-        // Perform login with token
-        FirebaseInstanceId.getInstance().getInstanceId().addOnSuccessListener(this, new OnSuccessListener<InstanceIdResult>() {
-            @Override
-            public void onSuccess(InstanceIdResult instanceIdResult) {
-                String token = instanceIdResult != null ? instanceIdResult.getToken() : "";
-                ((App) getApplication()).backend().login(username, password, token);
-            }
-        });
+        btnSaveConnect.setEnabled(false);
+        backend.connect(username, password);
     }
 
     private void disconnectAccount() {
-        ((App) getApplication()).backend().logout();
         PrefManager.clearAccount(this);
+        ((App) getApplication()).backend().logout();
+        editUsername.setText("");
+        editPassword.setText("");
         updateStatusUI();
         Toast.makeText(this, R.string.logout_success, Toast.LENGTH_SHORT).show();
     }
@@ -168,13 +184,14 @@ public class AccountSettingsActivity extends AppCompatActivity implements PlivoB
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                btnSaveConnect.setEnabled(true);
                 if (success) {
                     updateStatusUI();
                     Toast.makeText(AccountSettingsActivity.this, "Registration Successful", Toast.LENGTH_SHORT).show();
                 } else {
                     statusIndicatorDot.setBackgroundColor(Color.parseColor("#EF4444"));
                     statusTitleText.setText("Status: Registration Failed");
-                    statusDetailText.setText("Invalid endpoint username or password");
+                    statusDetailText.setText("Check endpoint credentials, network and SIP registration in Plivo.");
                     Toast.makeText(AccountSettingsActivity.this, R.string.login_failed, Toast.LENGTH_SHORT).show();
                 }
             }
