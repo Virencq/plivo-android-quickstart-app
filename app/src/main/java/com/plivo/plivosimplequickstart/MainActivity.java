@@ -22,6 +22,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -75,6 +76,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        setupDialerControls();
         if (savedInstanceState != null) pendingDialNumber = savedInstanceState.getString("pendingDialNumber");
         receiveDialIntent(getIntent());
         actionBar = getSupportActionBar();
@@ -91,6 +93,57 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
             }
         } else {
             init();
+        }
+    }
+
+    private void setupDialerControls() {
+        ImageButton btnBackspace = findViewById(R.id.btn_backspace);
+        if (btnBackspace != null) {
+            btnBackspace.setOnClickListener(v -> {
+                EditText field = findViewById(R.id.call_text);
+                if (field != null && field.getText().length() > 0) {
+                    field.getText().delete(field.getText().length() - 1, field.getText().length());
+                }
+            });
+            btnBackspace.setOnLongClickListener(v -> {
+                EditText field = findViewById(R.id.call_text);
+                if (field != null) {
+                    field.setText("");
+                }
+                return true;
+            });
+        }
+
+        ImageButton btnOpenSettings = findViewById(R.id.btn_open_settings);
+        if (btnOpenSettings != null) {
+            btnOpenSettings.setOnClickListener(v -> {
+                if (callData != null) {
+                    Toast.makeText(MainActivity.this, "End the current call before changing settings.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                startActivity(new Intent(MainActivity.this, AccountSettingsActivity.class));
+            });
+        }
+
+        Button btnZero = findViewById(R.id.btn_key_0);
+        if (btnZero != null) {
+            btnZero.setOnLongClickListener(v -> {
+                EditText field = findViewById(R.id.call_text);
+                if (field != null) {
+                    field.append("+");
+                }
+                return true;
+            });
+        }
+    }
+
+    public void onKeypadClick(View view) {
+        if (!(view instanceof Button)) return;
+        String text = ((Button) view).getText().toString();
+        String key = text.split("\n")[0];
+        EditText field = findViewById(R.id.call_text);
+        if (field != null) {
+            field.append(key);
         }
     }
 
@@ -476,6 +529,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         }
         audioInUse = false;
         setContentView(R.layout.activity_main);
+        setupDialerControls();
         EditText number = findViewById(R.id.call_text);
         if (number != null) number.setText(lastDestination);
         if (((App) getApplication()).backend().isRegistered()) {
@@ -492,11 +546,9 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 throw new IllegalStateException("No outgoing call object");
             }
             callData = outgoing;
-            // In direct-dial mode the attached application receives the dialed number in To.
-            // An explicit app.plivo.com URI instead tests an already-published application.
             boolean result = outgoing.call(destination);
             Log.d(LOG_TAG, "Dial request accepted locally=" + result + "; CallId=" + outgoing.getCallId());
-            if (result) return; // Ringing/answered/rejected are asynchronous SDK callbacks.
+            if (result) return;
         } catch (RuntimeException ex) {
             Log.w(LOG_TAG, "Could not initiate SIP call", ex);
         }
@@ -759,7 +811,6 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                // Ignore late callbacks after we have explicitly ended/reset a call.
                 if (!(callData instanceof Outgoing) || data == null) return;
                 Object activeCallId = ((Outgoing) callData).getCallId();
                 Object callbackCallId = data.getCallId();

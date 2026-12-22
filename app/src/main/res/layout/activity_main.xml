@@ -1,93 +1,290 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/margin_s"
+    android:orientation="vertical"
+    android:background="#F8F9FA"
+    android:padding="16dp"
     tools:context=".MainActivity">
 
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/logging_in_label"
-        android:layout_width="wrap_content"
+    <!-- Top Action Bar / Registration Status Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="35dp"
-        android:text="Logging in..."
-        android:textColor="@color/colorBlack"
-        android:textSize="@dimen/font_size"
-        app:layout_constraintHorizontal_bias="0.046"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingVertical="8dp">
 
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/logged_in_as"
-        android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/logging_in_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Status:"
+                android:textColor="#6B7280"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/logged_in_as"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Not Configured"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_open_settings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_preferences"
+            android:contentDescription="Account Settings" />
+    </LinearLayout>
+
+    <!-- Number Display & Backspace Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text=""
-        android:textAllCaps="false"
-        android:textColor="@color/colorBlack"
-        android:textSize="@dimen/font_size"
-        app:layout_constraintHorizontal_bias="0.100"
-        app:layout_constraintLeft_toLeftOf="@+id/logging_in_label"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/logging_in_label" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="12dp">
 
-    <ImageView
-        android:id="@+id/appicon"
-        android:layout_width="200dp"
-        android:layout_height="200dp"
-        app:layout_constraintBottom_toTopOf="@+id/call_btn"
-        app:layout_constraintHorizontal_bias="0.497"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.445"
-        android:background="@drawable/image_rounded"
-        app:srcCompat="@drawable/plivo_icon" />
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/call_text"
+            android:layout_width="0dp"
+            android:layout_height="60dp"
+            android:layout_weight="1"
+            android:background="@drawable/text_border"
+            android:gravity="center"
+            android:hint="@string/call_hint"
+            android:singleLine="true"
+            android:inputType="textUri|textNoSuggestions"
+            android:imeOptions="actionDone"
+            android:textColor="#111827"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:paddingHorizontal="12dp" />
 
-    <androidx.appcompat.widget.AppCompatEditText
-        android:id="@+id/call_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/text_border"
-        android:ems="15"
-        android:gravity="center"
-        android:hint="@string/call_hint"
-        android:singleLine="true"
-        android:inputType="textUri|textNoSuggestions"
-        android:imeOptions="actionDone"
-        app:layout_constraintHorizontal_bias="0.494"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/appicon" />
+        <ImageButton
+            android:id="@+id/btn_backspace"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_input_delete"
+            android:contentDescription="Backspace" />
+    </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/call_hint_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="18dp"
+        android:layout_gravity="center_horizontal"
         android:text="@string/call_hint_label"
-        android:textColor="@color/colorBlack"
-        android:textSize="@dimen/font_size"
-        app:layout_constraintEnd_toEndOf="@+id/call_text"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/call_text" />
+        android:textColor="#6B7280"
+        android:textSize="12sp"
+        android:layout_marginBottom="16dp" />
 
-    <ImageButton
-        android:id="@+id/call_btn"
-        android:layout_width="wrap_content"
+    <!-- Numeric Keypad Grid -->
+    <TableLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:stretchColumns="*"
+        android:gravity="center">
+
+        <!-- Row 1: 1, 2, 3 -->
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btn_key_1"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="1"
+                android:textColor="#111827"
+                android:textSize="24sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_2"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="2\nABC"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_3"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="3\nDEF"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+        </TableRow>
+
+        <!-- Row 2: 4, 5, 6 -->
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btn_key_4"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="4\nGHI"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_5"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="5\nJKL"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_6"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="6\nMNO"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+        </TableRow>
+
+        <!-- Row 3: 7, 8, 9 -->
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btn_key_7"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="7\nPQRS"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_8"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="8\nTUV"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_9"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="9\nWXYZ"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+        </TableRow>
+
+        <!-- Row 4: *, 0 (+), # -->
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btn_key_star"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="*"
+                android:textColor="#111827"
+                android:textSize="28sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_0"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="0\n+"
+                android:textColor="#111827"
+                android:textSize="20sp"
+                android:onClick="onKeypadClick" />
+
+            <Button
+                android:id="@+id/btn_key_hash"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="#"
+                android:textColor="#111827"
+                android:textSize="24sp"
+                android:onClick="onKeypadClick" />
+        </TableRow>
+    </TableLayout>
+
+    <!-- Bottom Action Row (Call Button) -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="28dp"
-        android:background="#0000"
-        android:onClick="onClickBtnMakeCall"
-        android:enabled="false"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:srcCompat="@drawable/call_start" />
+        android:gravity="center"
+        android:paddingVertical="12dp">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <ImageButton
+            android:id="@+id/call_btn"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="#0000"
+            android:onClick="onClickBtnMakeCall"
+            android:enabled="false"
+            app:srcCompat="@drawable/call_start"
+            android:contentDescription="Make Call" />
+    </LinearLayout>
+
+</LinearLayout>
