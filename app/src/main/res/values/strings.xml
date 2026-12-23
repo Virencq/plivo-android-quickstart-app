@@ -14,8 +14,8 @@
     <string name="reject">Reject</string>
     <string name="launch">Launch</string>
     <string name="dtmf_received">DTMF rx %s</string>
-    <string name="call_hint">Enter number or SIP address</string>
-    <string name="call_hint_label">Tap keys below or enter phone number</string>
+    <string name="call_hint">Enter phone number</string>
+    <string name="call_hint_label">Enter phone number</string>
     <string name="account_settings">Account Settings</string>
     <string name="endpoint_username">Endpoint Username</string>
     <string name="endpoint_password">Endpoint Password</string>
