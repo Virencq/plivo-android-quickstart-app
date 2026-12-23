@@ -97,12 +97,26 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     }
 
     private void setupDialerControls() {
+        EditText callText = findViewById(R.id.call_text);
+        if (callText != null) {
+            // Suppress system soft keyboard from covering the dialer
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                callText.setShowSoftInputOnFocus(false);
+            }
+        }
+
         ImageButton btnBackspace = findViewById(R.id.btn_backspace);
         if (btnBackspace != null) {
             btnBackspace.setOnClickListener(v -> {
                 EditText field = findViewById(R.id.call_text);
-                if (field != null && field.getText().length() > 0) {
-                    field.getText().delete(field.getText().length() - 1, field.getText().length());
+                if (field != null) {
+                    int selectionStart = field.getSelectionStart();
+                    int selectionEnd = field.getSelectionEnd();
+                    if (selectionStart != selectionEnd) {
+                        field.getText().delete(selectionStart, selectionEnd);
+                    } else if (selectionStart > 0) {
+                        field.getText().delete(selectionStart - 1, selectionStart);
+                    }
                 }
             });
             btnBackspace.setOnLongClickListener(v -> {
@@ -130,7 +144,9 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
             btnZero.setOnLongClickListener(v -> {
                 EditText field = findViewById(R.id.call_text);
                 if (field != null) {
-                    field.append("+");
+                    int start = Math.max(field.getSelectionStart(), 0);
+                    int end = Math.max(field.getSelectionEnd(), 0);
+                    field.getText().replace(Math.min(start, end), Math.max(start, end), "+", 0, 1);
                 }
                 return true;
             });
@@ -143,7 +159,9 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         String key = text.split("\n")[0];
         EditText field = findViewById(R.id.call_text);
         if (field != null) {
-            field.append(key);
+            int start = Math.max(field.getSelectionStart(), 0);
+            int end = Math.max(field.getSelectionEnd(), 0);
+            field.getText().replace(Math.min(start, end), Math.max(start, end), key, 0, key.length());
         }
     }
 
@@ -347,15 +365,13 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
      */
     private void showOutCallUI(STATE state, Outgoing outgoing) {
         Log.d(LOG_TAG, "[" + getTimestamp() + "] showOutCallUI: state=" + state.name() + ", outgoing=" + outgoing);
-        TextView callerState;
+        TextView callerState = findViewById(R.id.caller_state);
         switch (state) {
             case PROGRESS:
-                callerState = findViewById(R.id.caller_state);
                 if (callerState != null) callerState.setText("Connecting...");
                 break;
             case RINGING:
-                callerState = (TextView) findViewById(R.id.caller_state);
-                if (callerState != null) callerState.setText(Constants.RINGING_LABEL);
+                if (callerState != null) callerState.setText("Ringing...");
                 break;
             case ANSWERED:
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] Call ANSWERED, starting call timer");
@@ -585,8 +601,10 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         lastDestination = destination;
         prepareCallAudio();
         setContentView(R.layout.call);
-        ((TextView) findViewById(R.id.caller_name)).setText(destination);
-        ((TextView) findViewById(R.id.caller_state)).setText("Connecting...");
+        TextView callerName = findViewById(R.id.caller_name);
+        TextView callerState = findViewById(R.id.caller_state);
+        if (callerName != null) callerName.setText(destination);
+        if (callerState != null) callerState.setText("Connecting...");
         makeCall(destination);
     }
 

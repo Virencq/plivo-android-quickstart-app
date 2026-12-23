@@ -1,109 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/call_background"
-    android:orientation="vertical"
-    android:padding="@dimen/margin_s">
+    android:background="#0F172A"
+    android:padding="24dp">
 
-
-    <ImageView
-        android:id="@+id/user_icon"
-        android:layout_width="125dp"
-        android:layout_height="125dp"
-        android:layout_marginTop="150dp"
-        android:layout_marginEnd="140dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/user_icon" />
-
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/caller_name"
-        android:layout_width="wrap_content"
-        android:layout_height="45dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="77dp"
-        android:text=""
-        android:textAllCaps="false"
-        android:textColor="@color/colorGrey"
-        android:textSize="25dp"
+    <!-- Contact Info Section -->
+    <LinearLayout
+        android:id="@+id/caller_info_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:gravity="center"
-        app:layout_constraintBottom_toTopOf="@+id/caller_state"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/user_icon" />
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="80dp">
 
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/caller_state"
-        android:layout_width="225dp"
-        android:layout_height="36dp"
-        android:layout_marginTop="8dp"
+        <ImageView
+            android:id="@+id/user_icon"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:src="@drawable/user_icon"
+            android:contentDescription="Contact Avatar"
+            android:layout_marginBottom="24dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/caller_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Destination"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="8dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/caller_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Calling..."
+            android:textColor="#38BDF8"
+            android:textSize="16sp"
+            android:gravity="center" />
+    </LinearLayout>
+
+    <!-- In-Call Control Buttons (Speaker, Hold, Mute) -->
+    <LinearLayout
+        android:id="@+id/call_controls_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
         android:gravity="center"
-        android:text=""
-        android:textAllCaps="false"
-        android:textColor="@color/colorGrey"
-        android:textSize="@dimen/font_size"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/caller_name" />
+        android:layout_above="@id/end_btn"
+        android:layout_marginBottom="60dp">
 
-    <ImageButton
-        android:id="@+id/speaker"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="30dp"
-        android:layout_marginTop="28dp"
-        android:layout_marginEnd="18dp"
-        android:background="#0000"
-        android:onClick="onClickBtnSpeaker"
-        app:layout_constraintEnd_toStartOf="@+id/hold"
-        app:layout_constraintHorizontal_chainStyle="packed"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/caller_state"
-        app:srcCompat="@drawable/speaker" />
+        <!-- Speaker Button -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
 
-    <ImageButton
-        android:id="@+id/hold"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:layout_marginEnd="21dp"
-        android:background="#0000"
-        android:enabled="false"
-        android:onClick="onClickBtnHold"
-        app:layout_constraintEnd_toStartOf="@+id/mute"
-        app:layout_constraintStart_toEndOf="@+id/speaker"
-        app:layout_constraintTop_toBottomOf="@+id/caller_state"
-        app:srcCompat="@drawable/hold" />
+            <ImageButton
+                android:id="@+id/speaker"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/speaker"
+                android:onClick="onClickBtnSpeaker"
+                android:contentDescription="Toggle Speaker" />
 
-    <ImageButton
-        android:id="@+id/mute"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:layout_marginEnd="30dp"
-        android:background="#0000"
-        android:enabled="false"
-        android:onClick="onClickBtnMute"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/hold"
-        app:layout_constraintTop_toBottomOf="@+id/caller_state"
-        app:srcCompat="@drawable/mute" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Speaker"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
 
+        <!-- Hold Button -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/hold"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/hold"
+                android:enabled="true"
+                android:onClick="onClickBtnHold"
+                android:contentDescription="Toggle Hold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hold"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <!-- Mute Button -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/mute"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/mute"
+                android:enabled="true"
+                android:onClick="onClickBtnMute"
+                android:contentDescription="Toggle Mute" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mute"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- End Call Button -->
     <ImageButton
         android:id="@+id/end_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="28dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:background="#0000"
+        android:src="@drawable/call_end"
         android:onClick="onClickBtnEndCall"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        app:srcCompat="@drawable/call_end" />
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="32dp"
+        android:contentDescription="End Call" />
 
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</RelativeLayout>
