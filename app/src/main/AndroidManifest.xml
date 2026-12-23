@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="com.plivo.plivosimplequickstart">
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -10,14 +11,25 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
-        <activity android:name=".MainActivity"
+
+        <activity
+            android:name=".MainActivity"
             android:launchMode="singleInstance"
             android:exported="true">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Deep-link intent filter for newaydialer and wacrm-dialer schemes -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="newaydialer" android:host="dial" />
+            </intent-filter>
+
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -26,11 +38,13 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".AccountSettingsActivity"
+        <activity
+            android:name=".AccountSettingsActivity"
             android:label="@string/account_settings"
             android:parentActivityName=".MainActivity" />
 
-        <service android:name="com.plivo.plivosimplequickstart.PlivoFCMService"
+        <service
+            android:name="com.plivo.plivosimplequickstart.PlivoFCMService"
             android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>
@@ -38,7 +52,8 @@
             </intent-filter>
         </service>
 
-        <meta-data android:name="firebase_messaging_auto_init_enabled"
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
     </application>
 

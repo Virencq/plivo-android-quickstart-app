@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AgentOS Dialer</string>
+    <string name="app_name">AgentOS</string>
     <string name="call">Call</string>
     <string name="end_call">End Call</string>
     <string name="make_call">Make Call</string>
