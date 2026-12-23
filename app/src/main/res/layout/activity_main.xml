@@ -9,11 +9,11 @@
     android:padding="16dp"
     tools:context=".MainActivity">
 
-    <!-- Top Status Header & Settings Icon -->
+    <!-- Top Action Bar / Registration Status Header -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingVertical="8dp">
+        android:paddingVertical="4dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -37,14 +37,14 @@
                 android:layout_height="wrap_content"
                 android:text="Not Configured"
                 android:textColor="#0F172A"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btn_open_settings"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -55,13 +55,13 @@
     <!-- Number Display Box with Backspace Inside -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="54dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="@drawable/dialer_display_card"
-        android:paddingHorizontal="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="8dp">
+        android:paddingHorizontal="14dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp">
 
         <androidx.appcompat.widget.AppCompatEditText
             android:id="@+id/call_text"
@@ -75,33 +75,34 @@
             android:inputType="textUri|textNoSuggestions"
             android:imeOptions="actionDone"
             android:textColor="#0F172A"
-            android:textSize="22sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btn_backspace"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_input_delete"
             android:contentDescription="Backspace" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/call_hint_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:text="@string/call_hint_label"
-        android:textColor="#64748B"
-        android:textSize="12sp"
-        android:layout_marginBottom="12dp" />
+    <!-- Scrollable Recent Calls List -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_recents"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.2"
+        android:scrollbars="vertical"
+        android:clipToPadding="false"
+        android:paddingVertical="4dp"
+        android:layout_marginBottom="8dp" />
 
     <!-- Circular Keypad Grid -->
     <TableLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_weight="2.8"
         android:stretchColumns="*"
         android:gravity="center">
 
@@ -116,17 +117,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_1"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="1"
                     android:textColor="#0F172A"
-                    android:textSize="22sp"
+                    android:textSize="20sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -135,17 +136,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_2"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="2\nABC"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -154,17 +155,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_3"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="3\nDEF"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -181,17 +182,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_4"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="4\nGHI"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -200,17 +201,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_5"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="5\nJKL"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -219,17 +220,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_6"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="6\nMNO"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -246,17 +247,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_7"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="7\nPQRS"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -265,17 +266,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_8"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="8\nTUV"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -284,17 +285,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_9"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="9\nWXYZ"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -311,17 +312,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_star"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="*"
                     android:textColor="#0F172A"
-                    android:textSize="26sp"
+                    android:textSize="22sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -330,17 +331,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_0"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="0\n+"
                     android:textColor="#0F172A"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -349,17 +350,17 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:padding="6dp">
+                android:padding="4dp">
 
                 <Button
                     android:id="@+id/btn_key_hash"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/dialer_key_bg"
                     android:text="#"
                     android:textColor="#0F172A"
-                    android:textSize="22sp"
+                    android:textSize="20sp"
                     android:textStyle="bold"
                     android:onClick="onKeypadClick" />
             </FrameLayout>
@@ -371,12 +372,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:paddingVertical="12dp">
+        android:paddingVertical="8dp">
 
         <ImageButton
             android:id="@+id/call_btn"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:background="@drawable/call_btn_bg"
             android:onClick="onClickBtnMakeCall"
             android:enabled="false"

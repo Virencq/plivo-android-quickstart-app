@@ -34,6 +34,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.PermissionChecker;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.plivo.endpoint.Incoming;
 import com.plivo.endpoint.Outgoing;
@@ -42,6 +44,7 @@ import com.plivo.plivosimplequickstart.PlivoBackEnd.STATE;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -56,7 +59,6 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
 
     private Timer callTimer;
     private int tick;
-    private ActionBar actionBar;
     private boolean isSpeakerOn = false, isHoldOn = false, isMuteOn = false;
     private Object callData;
     private int previousAudioMode = AudioManager.MODE_NORMAL;
@@ -67,6 +69,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     private boolean resumed;
     private AlertDialog dialConfirmation;
     private Vibrator vibrator;
+    private RecentCallsAdapter recentsAdapter;
 
     private static String getTimestamp() {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
@@ -79,7 +82,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         setupDialerControls();
         if (savedInstanceState != null) pendingDialNumber = savedInstanceState.getString("pendingDialNumber");
         receiveDialIntent(getIntent());
-        actionBar = getSupportActionBar();
+        ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(false);
         }
@@ -99,10 +102,29 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     private void setupDialerControls() {
         EditText callText = findViewById(R.id.call_text);
         if (callText != null) {
-            // Suppress system soft keyboard from covering the dialer
+            // Permanently suppress Android soft QWERTY keyboard from opening over the keypad
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 callText.setShowSoftInputOnFocus(false);
             }
+            if (!TextUtils.isEmpty(pendingDialNumber)) {
+                callText.setText(pendingDialNumber);
+                callText.setSelection(pendingDialNumber.length());
+            }
+        }
+
+        // Setup Recent Calls RecyclerView
+        RecyclerView recyclerRecents = findViewById(R.id.recycler_recents);
+        if (recyclerRecents != null) {
+            recyclerRecents.setLayoutManager(new LinearLayoutManager(this));
+            List<CallItem> recentCalls = CallHistoryManager.getRecentCalls(this);
+            recentsAdapter = new RecentCallsAdapter(recentCalls, item -> {
+                EditText field = findViewById(R.id.call_text);
+                if (field != null) {
+                    field.setText(item.getNumber());
+                    field.setSelection(item.getNumber().length());
+                }
+            });
+            recyclerRecents.setAdapter(recentsAdapter);
         }
 
         ImageButton btnBackspace = findViewById(R.id.btn_backspace);
@@ -153,6 +175,12 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         }
     }
 
+    private void refreshRecentCalls() {
+        if (recentsAdapter != null) {
+            recentsAdapter.updateData(CallHistoryManager.getRecentCalls(this));
+        }
+    }
+
     public void onKeypadClick(View view) {
         if (!(view instanceof Button)) return;
         String text = ((Button) view).getText().toString();
@@ -168,12 +196,12 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
             receiveDialIntent(intent);
             presentPendingDial();
             return;
         }
-        String action = intent.getAction();
+        String action = intent != null ? intent.getAction() : null;
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Constants.ANSWER_ACTION.equals(action)) {
             answerCall();
@@ -192,6 +220,45 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
             if (vibrator != null) {
                 vibrator.cancel();
             }
+        }
+    }
+
+    /** Handles deep-link intents (wacrm-dialer://dial?number=...) safely. */
+    private void receiveDialIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        // Consume intent so re-entry or orientation changes do not re-trigger
+        setIntent(new Intent(this, MainActivity.class));
+
+        Uri uri = intent.getData();
+        if (uri == null) return;
+
+        String scheme = uri.getScheme();
+        if (!"wacrm-dialer".equalsIgnoreCase(scheme) && !"newaydialer".equalsIgnoreCase(scheme)) return;
+        if (!"dial".equalsIgnoreCase(uri.getHost())) return;
+
+        if (callData != null) {
+            Toast.makeText(this, "Active call in progress. Deep-link number not applied.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            String rawNumber = uri.getQueryParameter("number");
+            if (TextUtils.isEmpty(rawNumber)) {
+                Toast.makeText(this, "No number provided in deep link.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String parsedNumber = DialDestination.parse(rawNumber);
+            pendingDialNumber = parsedNumber;
+
+            EditText field = findViewById(R.id.call_text);
+            if (field != null) {
+                field.setText(parsedNumber);
+                field.setSelection(parsedNumber.length());
+            }
+            Log.d(LOG_TAG, "[" + getTimestamp() + "] Deep link populated number: " + parsedNumber);
+        } catch (IllegalArgumentException ex) {
+            Log.w(LOG_TAG, "[" + getTimestamp() + "] Invalid deep link number", ex);
+            Toast.makeText(this, "Invalid number received from deep link.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -235,6 +302,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     protected void onResume() {
         super.onResume();
         resumed = true;
+        refreshRecentCalls();
         if (PermissionChecker.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) return;
         registerBackendListener();
@@ -261,32 +329,6 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString("pendingDialNumber", pendingDialNumber);
-    }
-
-    /** External links are untrusted; never auto-dial solely because an intent arrived. */
-    private void receiveDialIntent(Intent intent) {
-        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
-        // Consume once; returning to the app must not repeat the same request.
-        setIntent(new Intent(this, MainActivity.class));
-        Uri uri = intent.getData();
-        if (uri == null || !"wacrm-dialer".equals(uri.getScheme())
-                || !"dial".equals(uri.getHost())
-                || !(TextUtils.isEmpty(uri.getPath()) || "/".equals(uri.getPath()))) return;
-        if (callData != null || pendingDialNumber != null
-                || (dialConfirmation != null && dialConfirmation.isShowing())) {
-            Toast.makeText(this, "Finish the current call or dial request first.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        try {
-            if (uri.getQueryParameters("number").size() != 1) throw new IllegalArgumentException();
-            String number = DialDestination.parse(uri.getQueryParameter("number"));
-            if (!number.startsWith("+91")) throw new IllegalArgumentException();
-            pendingDialNumber = number;
-            EditText field = findViewById(R.id.call_text);
-            if (field != null) field.setText(number);
-        } catch (IllegalArgumentException ex) {
-            Toast.makeText(this, "WACRM sent an invalid Indian phone number.", Toast.LENGTH_LONG).show();
-        }
     }
 
     private void presentPendingDial() {
@@ -371,7 +413,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 if (callerState != null) callerState.setText("Connecting...");
                 break;
             case RINGING:
-                if (callerState != null) callerState.setText("Ringing...");
+                if (callerState != null) callerState.setText(Constants.RINGING_LABEL);
                 break;
             case ANSWERED:
                 Log.d(LOG_TAG, "[" + getTimestamp() + "] Call ANSWERED, starting call timer");
@@ -410,6 +452,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 TextView callerName = (TextView) findViewById(R.id.caller_name);
                 if (callerName != null) callerName.setText(title);
                 startTimer();
+                CallHistoryManager.addCall(this, title, "INCOMING");
                 break;
 
             case RINGING:
@@ -553,6 +596,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
         } else {
             updateUnconfiguredUI();
         }
+        refreshRecentCalls();
     }
 
     private void makeCall(String destination) {
@@ -562,6 +606,7 @@ public class MainActivity extends AppCompatActivity implements PlivoBackEnd.Back
                 throw new IllegalStateException("No outgoing call object");
             }
             callData = outgoing;
+            CallHistoryManager.addCall(this, destination, "OUTGOING");
             boolean result = outgoing.call(destination);
             Log.d(LOG_TAG, "Dial request accepted locally=" + result + "; CallId=" + outgoing.getCallId());
             if (result) return;
