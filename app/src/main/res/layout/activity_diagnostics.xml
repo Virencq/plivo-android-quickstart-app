@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Technical Call Diagnostics"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <!-- One-Way Audio Warning Card -->
+        <TextView
+            android:id="@+id/txt_diag_warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#7F1D1D"
+            android:textColor="#FCA5A5"
+            android:padding="12dp"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1E293B"
+            android:padding="16dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/txt_diag_engine"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Engine: WEBRTC_AGENTOS"
+                android:textColor="#38BDF8"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_signaling"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Signaling State: CONNECTED"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_ice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ICE Connection State: CONNECTED"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_candidate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ICE Candidate: srflx (STUN)"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_codec"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Codec: Opus (48kHz/Stereo)"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_rtt_jitter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="RTT: 35 ms | Jitter: 4 ms | Packet Loss: 0.1%"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_audio_levels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mic Level: 45% | Rx Level: 60%"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_packets"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Packets Sent: 1,420 | Received: 1,415"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_device"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Audio Output: Speaker"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_session"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Session ID: agentos-sess-8f3a"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_diag_error"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Last Error: None"
+                android:textColor="#94A3B8"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

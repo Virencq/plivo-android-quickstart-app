@@ -54,7 +54,7 @@
                 android:id="@+id/status_detail_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Enter Plivo endpoint credentials to connect"
+                android:text="Enter endpoint credentials to connect"
                 android:textColor="#6B7280"
                 android:textSize="12sp"
                 android:layout_marginTop="2dp" />
@@ -72,6 +72,65 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- Calling Engine Selection -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Select Calling Engine"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="6dp" />
+
+            <RadioGroup
+                android:id="@+id/radio_group_engine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
+
+                <RadioButton
+                    android:id="@+id/radio_engine_sip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Plivo SIP Engine"
+                    android:textColor="#111827"
+                    android:textSize="13sp"
+                    android:checked="true" />
+
+                <RadioButton
+                    android:id="@+id/radio_engine_webrtc"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="AgentOS WebRTC"
+                    android:textColor="#111827"
+                    android:textSize="13sp" />
+            </RadioGroup>
+
+            <!-- AgentOS Server URL -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AgentOS Server URL"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/edit_agentos_url"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="#FFFFFF"
+                android:paddingHorizontal="14dp"
+                android:hint="https://agentos.justlast.in"
+                android:inputType="textUri"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:layout_marginBottom="16dp" />
+
             <!-- Endpoint Username -->
             <TextView
                 android:layout_width="wrap_content"
@@ -88,7 +147,7 @@
                 android:layout_height="48dp"
                 android:background="#FFFFFF"
                 android:paddingHorizontal="14dp"
-                android:hint="Plivo Endpoint Username"
+                android:hint="Endpoint Username"
                 android:inputType="textNoSuggestions"
                 android:textColor="#111827"
                 android:textSize="14sp"
@@ -116,7 +175,7 @@
                     android:layout_height="match_parent"
                     android:layout_toStartOf="@id/btn_toggle_password"
                     android:paddingHorizontal="14dp"
-                    android:hint="Endpoint Password"
+                    android:hint="Endpoint Password / Token"
                     android:inputType="textPassword"
                     android:textColor="#111827"
                     android:textSize="14sp"
@@ -142,6 +201,16 @@
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:backgroundTint="#05006d"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btn_open_diagnostics"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Technical Diagnostics"
+                android:textColor="#1E293B"
+                android:textSize="14sp"
+                android:backgroundTint="#E2E8F0"
                 android:layout_marginBottom="12dp" />
 
             <Button

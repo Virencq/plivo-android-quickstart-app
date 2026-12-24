@@ -11,7 +11,11 @@ public class PrefManager {
     private static final String KEY_DOMAIN = "pref_domain";
     private static final String KEY_CALLER_ID = "pref_caller_id";
     private static final String KEY_AUTO_CONNECT = "pref_auto_connect";
+    private static final String KEY_ENGINE_TYPE = "pref_engine_type";
+    private static final String KEY_AGENTOS_SERVER_URL = "pref_agentos_server_url";
+
     public static final String DEFAULT_DOMAIN = "phone.plivo.com";
+    public static final String DEFAULT_AGENTOS_SERVER_URL = "https://agentos.justlast.in";
 
     private static SharedPreferences getPrefs(Context context) {
         return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -58,6 +62,22 @@ public class PrefManager {
 
     public static boolean isAccountConfigured(Context context) {
         return !TextUtils.isEmpty(getUsername(context)) && !TextUtils.isEmpty(getDecryptedPassword(context));
+    }
+
+    public static String getEngineType(Context context) {
+        return getPrefs(context).getString(KEY_ENGINE_TYPE, "SIP_PLIVO");
+    }
+
+    public static void setEngineType(Context context, String engineType) {
+        getPrefs(context).edit().putString(KEY_ENGINE_TYPE, engineType).apply();
+    }
+
+    public static String getAgentosServerUrl(Context context) {
+        return getPrefs(context).getString(KEY_AGENTOS_SERVER_URL, DEFAULT_AGENTOS_SERVER_URL);
+    }
+
+    public static void setAgentosServerUrl(Context context, String url) {
+        getPrefs(context).edit().putString(KEY_AGENTOS_SERVER_URL, url != null ? url.trim() : DEFAULT_AGENTOS_SERVER_URL).apply();
     }
 
     public static void clearAccount(Context context) {

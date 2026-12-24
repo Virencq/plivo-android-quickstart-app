@@ -22,19 +22,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep-link intent filter for newaydialer and wacrm-dialer schemes -->
+            <!-- Deep-link intent filter for wacrm-dialer and newaydialer schemes -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="newaydialer" android:host="dial" />
+                <data android:scheme="wacrm-dialer" android:host="dial" />
             </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="wacrm-dialer" android:host="dial" />
+                <data android:scheme="newaydialer" android:host="dial" />
             </intent-filter>
         </activity>
 
@@ -42,6 +42,11 @@
             android:name=".AccountSettingsActivity"
             android:label="@string/account_settings"
             android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".DiagnosticsActivity"
+            android:label="Technical Diagnostics"
+            android:parentActivityName=".AccountSettingsActivity" />
 
         <service
             android:name="com.plivo.plivosimplequickstart.PlivoFCMService"
